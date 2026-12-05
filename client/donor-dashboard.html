@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Donor Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f4f8fb;
+      color: #333;
+    }
+    h1 {
+      color: #fff;
+      background: #009688;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    }
+    .card {
+      background: #fff;
+      padding: 15px;
+      margin: 15px 0;
+      border-radius: 8px;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      padding: 8px;
+      margin-bottom: 5px;
+      background: #f9f9f9;
+      border-radius: 5px;
+    }
+    button {
+      margin-top: 10px;
+      background: #d9534f;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover { background: #c9302c; }
+  </style>
+</head>
+<body>
+  <h1>Donor Dashboard</h1>
+
+  <div class="card">
+    <h2>👤 My Details</h2>
+    <p><b>Name:</b> <span id="donorName"></span></p>
+    <p><b>Blood Group:</b> <span id="donorGroup"></span></p>
+    <p><b>Location:</b> <span id="donorLocation"></span></p>
+    <p><b>Contact:</b> <span id="donorContact"></span></p>
+  </div>
+
+  <div class="card">
+    <h2>🔔 Notifications</h2>
+    <ul id="notificationList">Loading...</ul>
+  </div>
+
+  <button onclick="logout()">🚪 Logout</button>
+
+  <script>
+    // ✅ Redirect to login if not logged in
+    if (!localStorage.getItem("isDonorLoggedIn")) {
+      window.location.href = "donor-login.html";
+    }
+
+    const donorId = localStorage.getItem("donorId");
+
+    async function loadDonorDetails() {
+      try {
+        const res = await fetch(`http://localhost:5000/api/donors/${donorId}`);
+        const donor = await res.json();
+
+        document.getElementById("donorName").textContent = donor.name;
+        document.getElementById("donorGroup").textContent = donor.bloodGroup;
+        document.getElementById("donorLocation").textContent = donor.location;
+        document.getElementById("donorContact").textContent = donor.contact;
+      } catch (err) {
+        console.error("Error loading donor:", err);
+      }
+    }
+
+    async function loadNotifications() {
+      try {
+        const res = await fetch(`http://localhost:5000/api/notifications/${donorId}`);
+        const notes = await res.json();
+        const list = document.getElementById("notificationList");
+        list.innerHTML = "";
+
+        if (notes.length === 0) {
+          list.innerHTML = "<li>No notifications yet</li>";
+          return;
+        }
+
+        notes.forEach(note => {
+          list.innerHTML += `<li>${note.message} ${note.isRead ? "" : "⚡"}</li>`;
+        });
+      } catch (err) {
+        console.error("Error loading notifications:", err);
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem("isDonorLoggedIn");
+      localStorage.removeItem("donorId");
+      window.location.href = "donor-login.html";
+    }
+
+    window.onload = () => {
+      loadDonorDetails();
+      loadNotifications();
+    };
+  </script>
+</body>
+</html>

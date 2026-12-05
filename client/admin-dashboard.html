@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f4f8fb;
+      color: #333;
+    }
+    h1 {
+      color: #fff;
+      background: #0077b6;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    }
+    h2 {
+      color: #0077b6;
+      margin-top: 30px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-bottom: 30px;
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: left;
+    }
+    th {
+      background-color: #0077b6;
+      color: white;
+    }
+    tr:nth-child(even) {
+      background: #f1f9ff;
+    }
+    tr:hover {
+      background: #dbeeff;
+    }
+  </style>
+</head>
+<body>
+  <h1>Admin Dashboard</h1>
+
+<!-- ✅ Add Logout Button here -->
+<div style="text-align:right; margin:10px;">
+  <button onclick="logout()" 
+          style="background:#d62828; color:white; padding:8px 15px; border:none; border-radius:5px; cursor:pointer;">
+    🚪 Logout
+  </button>
+</div>
+
+
+  <h2>Donor List</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Blood Group</th>
+        <th>Location</th>
+        <th>Contact</th>
+      </tr>
+    </thead>
+    <tbody id="donorTableBody">
+      <tr><td colspan="5">Loading donors...</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Blood Requests</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Patient Name</th>
+        <th>Blood Group</th>
+        <th>Location</th>
+        <th>Contact</th>
+        <th>Status</th>
+      <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="requestTableBody">
+      <tr><td colspan="6">Loading requests...</td></tr>
+    </tbody>
+  </table>
+<h2>🔗 Donor-Request Matches</h2>
+  <div id="matchesList">Loading matches...</div>
+
+  <script>
+
+if (!localStorage.getItem("isAdminLoggedIn")) {
+      window.location.href = "admin-login.html";
+    }
+
+
+    async function loadDonors() {
+      try {
+        const res = await fetch("http://localhost:5000/api/donors/all");
+        const donors = await res.json();
+        const tbody = document.getElementById("donorTableBody");
+        tbody.innerHTML = "";
+
+        if (donors.length === 0) {
+          tbody.innerHTML = "<tr><td colspan='4'>No donors found</td></tr>";
+          return;
+        }
+
+        donors.forEach(donor => {
+          const row = `<tr>
+            <td>${donor.name}</td>
+            <td>${donor.email}</td>
+            <td>${donor.bloodGroup}</td>
+            <td>${donor.location}</td>
+            <td>${donor.contact}</td>
+          </tr>`;
+          tbody.innerHTML += row;
+        });
+      } catch (err) {
+        console.error("Error loading donors:", err);
+        document.getElementById("donorTableBody").innerHTML =
+          "<tr><td colspan='4'>⚠️ Error loading donors</td></tr>";
+      }
+    }
+
+    async function loadMatches() {
+      try {
+        const donorsRes = await fetch("http://localhost:5000/api/donors/all");
+        const donors = await donorsRes.json();
+
+        const requestsRes = await fetch("http://localhost:5000/api/requests/all");
+        const requests = await requestsRes.json();
+
+        const matchesDiv = document.getElementById("matchesList");
+        matchesDiv.innerHTML = "";
+
+        let matches = [];
+
+        requests.forEach(req => {
+          donors.forEach(donor => {
+            if (
+              donor.bloodGroup.toLowerCase() === req.bloodGroup.toLowerCase() &&
+              donor.location.toLowerCase() === req.location.toLowerCase()
+            ) {
+              matches.push(
+                `<p>🩸 Donor <b>${donor.name}</b> (${donor.bloodGroup}, ${donor.location}) 
+                matches Patient <b>${req.patientName}</b> (${req.bloodGroup}, ${req.location})</p>`
+              );
+            }
+          });
+        });
+
+        if (matches.length === 0) {
+          matchesDiv.innerHTML = "<p>No matches found ❌</p>";
+        } else {
+          matchesDiv.innerHTML = matches.join("");
+        }
+      } catch (err) {
+        console.error("Error loading matches:", err);
+        document.getElementById("matchesList").innerHTML =
+          "<p>⚠️ Error loading matches</p>";
+      }
+    }
+
+    async function loadRequests() {
+  try {
+    const res = await fetch("http://localhost:5000/api/requests/all");
+    const requests = await res.json();
+    const tbody = document.getElementById("requestTableBody");
+    tbody.innerHTML = "";
+
+    if (requests.length === 0) {
+      tbody.innerHTML = "<tr><td colspan='6'>No requests found</td></tr>";
+      return;
+    }
+
+    requests.forEach(req => {
+      const row = document.createElement("tr");
+
+      row.innerHTML = `
+        <td>${req.patientName}</td>
+        <td>${req.bloodGroup}</td>
+        <td>${req.location}</td>
+        <td>${req.contact}</td>
+        <td>
+          <span style="font-weight:bold; color:
+            ${req.status === "approved" ? "green" :
+              req.status === "rejected" ? "red" : "orange"}">
+            ${req.status}
+          </span>
+        </td>
+        <td>
+          ${req.status === "pending" ? `
+            <button onclick="updateRequestStatus('${req._id}', 'approve')">✅ Approve</button>
+            <button onclick="updateRequestStatus('${req._id}', 'reject')">❌ Reject</button>
+          ` : "—"}
+        </td>
+      `;
+
+      tbody.appendChild(row);
+    });
+  } catch (err) {
+    console.error("Error loading requests:", err);
+    document.getElementById("requestTableBody").innerHTML =
+      "<tr><td colspan='6'>⚠️ Error loading requests</td></tr>";
+  }
+}
+
+
+async function updateRequestStatus(id, action) {
+  try {
+    const res = await fetch(`http://localhost:5000/api/requests/${action}/${id}`, {
+      method: "PUT"
+    });
+
+    if (res.ok) {
+      alert(`Request ${action}d successfully!`);
+      loadRequests(); // reload updated data
+    } else {
+      alert("❌ Failed to update request status");
+    }
+  } catch (err) {
+    console.error(`Error updating request:`, err);
+    alert("⚠️ Server error while updating request");
+  }
+}
+
+function logout() {
+  localStorage.removeItem("isAdminLoggedIn"); 
+  window.location.href = "admin-login.html"; 
+}
+
+
+
+    window.onload = () => {
+      loadDonors();
+      loadRequests();
+      loadMatches(); 
+    };
+
+  </script>
+</body>
+</html>

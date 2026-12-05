@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Login</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f4f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .login-box {
+      background: #fff;
+      padding: 20px 30px;
+      border-radius: 8px;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+      width: 300px;
+      text-align: center;
+    }
+    h2 { color: #0077b6; }
+    input {
+      width: 90%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    button {
+      background: #0077b6;
+      color: white;
+      padding: 10px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:hover { background: #005f86; }
+    #loginMessage { margin-top: 10px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="login-box">
+    <h2>Admin Login</h2>
+    <input type="text" id="username" placeholder="Username" required />
+    <input type="password" id="password" placeholder="Password" required />
+    <button onclick="adminLogin()">Login</button>
+    <p id="loginMessage"></p>
+  </div>
+
+  <script>
+    async function adminLogin() {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const messageEl = document.getElementById("loginMessage");
+
+      try {
+        const res = await fetch("http://localhost:5000/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.success) {
+
+ localStorage.setItem("isAdminLoggedIn", "true");
+
+          messageEl.textContent = "✅ Login successful! Redirecting...";
+          messageEl.style.color = "green";
+          setTimeout(() => {
+            window.location.href = "admin-dashboard.html"; // redirect after login
+          }, 1000);
+        } else {
+          messageEl.textContent = "❌ Invalid credentials!";
+          messageEl.style.color = "red";
+        }
+      } catch (err) {
+        console.error("Login error:", err);
+        messageEl.textContent = "⚠️ Server error!";
+        messageEl.style.color = "red";
+      }
+    }
+  </script>
+</body>
+</html>
